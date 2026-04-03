@@ -41,7 +41,6 @@ export function applyRow(items: MatchItem[], row: SearchRow): MatchItem[] {
 /** 将文件文本拆分为 MatchItem 数组（每行一项，ranges 为空） */
 function textToItems(text: string): MatchItem[] {
     const lines = text.split('\n');
-    // 过滤末尾空行（文件末尾换行符导致）
     if (lines.length > 0 && lines[lines.length - 1] === '') {
         lines.pop();
     }
@@ -52,67 +51,90 @@ function textToItems(text: string): MatchItem[] {
     }));
 }
 
-/** 执行完整的查找链，返回 SearchResult[] */
-export async function runSearchChain(
-    rows: SearchRow[],
+/**
+ * 用并发文件读取搜索第一层（或 OR 层的独立搜索）。
+ * 所有文件并发读取，比串行快很多。
+ */
+export async function searchFiles(
+    row: SearchRow,
     scope: 'workspace' | 'file',
     maxResults: number
-): Promise<{ results: SearchResult[]; truncated: boolean }> {
-    const validRows = rows.filter(r => r.query.trim() !== '');
-    if (validRows.length === 0) { return { results: [], truncated: false }; }
-
-    // 收集候选文件
+): Promise<SearchResult[]> {
     let uris: vscode.Uri[];
     if (scope === 'file') {
         const editor = vscode.window.activeTextEditor;
-        if (!editor) { return { results: [], truncated: false }; }
+        if (!editor) { return []; }
         uris = [editor.document.uri];
     } else {
         uris = await vscode.workspace.findFiles('**/*', '{**/node_modules/**,**/.git/**}');
     }
 
-    const allResults: SearchResult[] = [];
-    let total = 0;
-    let truncated = false;
-
-    for (const uri of uris) {
-        let doc: vscode.TextDocument;
-        try {
-            doc = await vscode.workspace.openTextDocument(uri);
-        } catch {
-            continue;
-        }
-        const text = doc.getText();
-
-        // 用第一个有效 row 的结果作为初始集
-        let items = applyRow(textToItems(text), { ...validRows[0], combinator: 'AND' });
-
-        for (let i = 1; i < validRows.length; i++) {
-            const row = validRows[i];
-            if (row.combinator === 'AND') {
-                items = applyRow(items, row);
-            } else {
-                // OR：独立搜索后合并去重（按行号）
-                const orItems = applyRow(textToItems(text), { ...row, combinator: 'AND' });
-                const lineSet = new Set(items.map(x => x.line));
-                for (const it of orItems) {
-                    if (!lineSet.has(it.line)) {
-                        items.push(it);
-                        lineSet.add(it.line);
-                    }
-                }
-                items.sort((a, b) => a.line - b.line);
+    // 并发读取所有文件
+    const fileResults = await Promise.all(
+        uris.map(async (uri): Promise<SearchResult | null> => {
+            let doc: vscode.TextDocument;
+            try {
+                doc = await vscode.workspace.openTextDocument(uri);
+            } catch {
+                return null;
             }
-        }
+            const items = applyRow(textToItems(doc.getText()), row);
+            if (items.length === 0) { return null; }
+            return { filePath: uri.fsPath, matches: items };
+        })
+    );
 
-        if (items.length > 0) {
-            const remaining = maxResults - total;
-            const sliced = items.slice(0, remaining);
-            allResults.push({ filePath: uri.fsPath, matches: sliced });
-            total += sliced.length;
-            if (total >= maxResults) { truncated = true; break; }
+    const results: SearchResult[] = [];
+    let total = 0;
+    for (const r of fileResults) {
+        if (!r) { continue; }
+        const remaining = maxResults - total;
+        if (remaining <= 0) { break; }
+        const sliced = r.matches.slice(0, remaining);
+        results.push({ filePath: r.filePath, matches: sliced });
+        total += sliced.length;
+    }
+    return results;
+}
+
+/**
+ * 在已有 SearchResult[] 上做内存过滤（AND 层）。
+ * 速度极快，无 IO。
+ */
+export function filterResults(results: SearchResult[], row: SearchRow): SearchResult[] {
+    const out: SearchResult[] = [];
+    for (const file of results) {
+        const kept = applyRow(file.matches, row);
+        if (kept.length > 0) {
+            out.push({ filePath: file.filePath, matches: kept });
+        }
+    }
+    return out;
+}
+
+/**
+ * 合并两个 SearchResult[]（OR 操作），按文件+行号去重，行号排序。
+ */
+export function mergeResults(a: SearchResult[], b: SearchResult[]): SearchResult[] {
+    const fileMap = new Map<string, Map<number, MatchItem>>();
+
+    for (const file of a) {
+        const lineMap = new Map<number, MatchItem>();
+        for (const item of file.matches) { lineMap.set(item.line, item); }
+        fileMap.set(file.filePath, lineMap);
+    }
+    for (const file of b) {
+        if (!fileMap.has(file.filePath)) { fileMap.set(file.filePath, new Map()); }
+        const lineMap = fileMap.get(file.filePath)!;
+        for (const item of file.matches) {
+            if (!lineMap.has(item.line)) { lineMap.set(item.line, item); }
         }
     }
 
-    return { results: allResults, truncated };
+    const out: SearchResult[] = [];
+    for (const [filePath, lineMap] of fileMap) {
+        const matches = Array.from(lineMap.values()).sort((x, y) => x.line - y.line);
+        out.push({ filePath, matches });
+    }
+    return out;
 }
