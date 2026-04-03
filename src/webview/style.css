@@ -1,0 +1,87 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: var(--vscode-font-family);
+    font-size: var(--vscode-font-size);
+    color: var(--vscode-foreground);
+    background: var(--vscode-sideBar-background);
+    padding: 6px;
+}
+
+.toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.rows { display: flex; flex-direction: column; gap: 4px; }
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+input[type="text"] {
+    flex: 1;
+    height: 22px;
+    padding: 0 4px;
+    background: var(--vscode-input-background);
+    color: var(--vscode-input-foreground);
+    border: 1px solid var(--vscode-input-border, transparent);
+    outline: none;
+    font-size: var(--vscode-font-size);
+}
+
+input[type="text"]:focus {
+    border-color: var(--vscode-focusBorder);
+}
+
+.toggle {
+    height: 22px;
+    padding: 0 5px;
+    font-size: 11px;
+    cursor: pointer;
+    border: 1px solid var(--vscode-button-secondaryBackground, #444);
+    background: var(--vscode-button-secondaryBackground);
+    color: var(--vscode-button-secondaryForeground);
+    white-space: nowrap;
+    border-radius: 2px;
+}
+
+.toggle.active {
+    background: var(--vscode-button-background);
+    color: var(--vscode-button-foreground);
+    border-color: var(--vscode-button-background);
+}
+
+.btn-icon {
+    height: 22px;
+    width: 22px;
+    font-size: 14px;
+    cursor: pointer;
+    border: 1px solid var(--vscode-button-secondaryBackground, #444);
+    background: var(--vscode-button-secondaryBackground);
+    color: var(--vscode-button-secondaryForeground);
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-icon:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.btn-text {
+    height: 22px;
+    padding: 0 6px;
+    font-size: 11px;
+    cursor: pointer;
+    border: 1px solid var(--vscode-button-secondaryBackground, #444);
+    background: transparent;
+    color: var(--vscode-foreground);
+    border-radius: 2px;
+}
