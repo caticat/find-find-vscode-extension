@@ -3,3 +3,8 @@ src/**
 node_modules/**
 *.ts
 tsconfig.json
+.vscode-test/**
+out/test/**
+publish.ps1
+package-lock.json
+*.vsix
