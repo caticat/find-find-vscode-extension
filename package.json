@@ -1,0 +1,55 @@
+{
+  "name": "find-find",
+  "displayName": "Find Find",
+  "description": "Multi-level pipeline search for VSCode",
+  "version": "0.0.1",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Other"],
+  "activationEvents": [],
+  "main": "./out/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "find-find",
+          "title": "Find Find",
+          "icon": "$(search)"
+        }
+      ]
+    },
+    "views": {
+      "find-find": [
+        {
+          "id": "findFind.inputView",
+          "name": "",
+          "type": "webview"
+        },
+        {
+          "id": "findFind.resultsView",
+          "name": "Results"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Find Find",
+      "properties": {
+        "findFind.maxResults": {
+          "type": "number",
+          "default": 1000,
+          "description": "搜索结果最大显示条数，超出后截断"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "node ./out/test/runTest.js"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.85.0",
+    "@types/node": "^20.0.0",
+    "@vscode/test-electron": "^2.3.8",
+    "typescript": "^5.3.0"
+  }
+}
