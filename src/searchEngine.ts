@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { SearchRow, SearchResult, MatchItem, WebviewMessage } from './types';
+import { SearchRow, SearchResult, MatchItem } from './types';
 
 /** 将 SearchRow 配置转换为 RegExp */
 export function buildRegex(row: Pick<SearchRow, 'query' | 'caseSensitive' | 'wholeWord' | 'useRegex'>): RegExp {
@@ -36,7 +36,12 @@ export function applyRow(items: MatchItem[], row: SearchRow): MatchItem[] {
 
 /** 将文件文本拆分为 MatchItem 数组（每行一项，ranges 为空） */
 function textToItems(text: string): MatchItem[] {
-    return text.split('\n').map((content, i) => ({
+    const lines = text.split('\n');
+    // 过滤末尾空行（文件末尾换行符导致）
+    if (lines.length > 0 && lines[lines.length - 1] === '') {
+        lines.pop();
+    }
+    return lines.map((content, i) => ({
         line: i + 1,
         content,
         ranges: []
@@ -46,7 +51,7 @@ function textToItems(text: string): MatchItem[] {
 /** 执行完整的查找链，返回 SearchResult[] */
 export async function runSearchChain(
     rows: SearchRow[],
-    scope: WebviewMessage['scope'],
+    scope: 'workspace' | 'file',
     maxResults: number
 ): Promise<SearchResult[]> {
     const validRows = rows.filter(r => r.query.trim() !== '');
