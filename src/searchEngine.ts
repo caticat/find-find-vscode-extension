@@ -10,7 +10,11 @@ export function buildRegex(row: Pick<SearchRow, 'query' | 'caseSensitive' | 'who
         pattern = `\\b${pattern}\\b`;
     }
     const flags = row.caseSensitive ? 'g' : 'gi';
-    return new RegExp(pattern, flags);
+    try {
+        return new RegExp(pattern, flags);
+    } catch {
+        return /(?!)/g;  // 不匹配任何内容
+    }
 }
 
 /** 对一组 MatchItem 应用单行查找规则，返回过滤后的结果（附带 ranges） */
@@ -53,15 +57,15 @@ export async function runSearchChain(
     rows: SearchRow[],
     scope: 'workspace' | 'file',
     maxResults: number
-): Promise<SearchResult[]> {
+): Promise<{ results: SearchResult[]; truncated: boolean }> {
     const validRows = rows.filter(r => r.query.trim() !== '');
-    if (validRows.length === 0) { return []; }
+    if (validRows.length === 0) { return { results: [], truncated: false }; }
 
     // 收集候选文件
     let uris: vscode.Uri[];
     if (scope === 'file') {
         const editor = vscode.window.activeTextEditor;
-        if (!editor) { return []; }
+        if (!editor) { return { results: [], truncated: false }; }
         uris = [editor.document.uri];
     } else {
         uris = await vscode.workspace.findFiles('**/*', '{**/node_modules/**,**/.git/**}');
@@ -69,6 +73,7 @@ export async function runSearchChain(
 
     const allResults: SearchResult[] = [];
     let total = 0;
+    let truncated = false;
 
     for (const uri of uris) {
         let doc: vscode.TextDocument;
@@ -105,9 +110,9 @@ export async function runSearchChain(
             const sliced = items.slice(0, remaining);
             allResults.push({ filePath: uri.fsPath, matches: sliced });
             total += sliced.length;
-            if (total >= maxResults) { break; }
+            if (total >= maxResults) { truncated = true; break; }
         }
     }
 
-    return allResults;
+    return { results: allResults, truncated };
 }

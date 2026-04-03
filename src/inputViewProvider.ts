@@ -15,7 +15,7 @@ export class InputViewProvider implements vscode.WebviewViewProvider {
     resolveWebviewView(webviewView: vscode.WebviewView) {
         webviewView.webview.options = {
             enableScripts: true,
-            localResourceRoots: [vscode.Uri.joinPath(this.extensionUri, 'src', 'webview')]
+            localResourceRoots: [vscode.Uri.joinPath(this.extensionUri, 'media')]
         };
         webviewView.webview.html = this._getHtml(webviewView.webview);
 
@@ -33,9 +33,8 @@ export class InputViewProvider implements vscode.WebviewViewProvider {
             const maxResults: number = config.get('maxResults', 1000);
 
             try {
-                const results = await runSearchChain(msg.rows, msg.scope, maxResults);
-                const total = results.reduce((s, r) => s + r.matches.length, 0);
-                this.resultProvider.setResults(results, total >= maxResults, maxResults);
+                const { results, truncated } = await runSearchChain(msg.rows, msg.scope, maxResults);
+                this.resultProvider.setResults(results, truncated, maxResults);
             } catch (e) {
                 this.resultProvider.setResults([], false, maxResults);
             }
@@ -43,13 +42,13 @@ export class InputViewProvider implements vscode.WebviewViewProvider {
     }
 
     private _getHtml(webview: vscode.Webview): string {
-        const webviewDir = vscode.Uri.joinPath(this.extensionUri, 'src', 'webview');
+        const webviewDir = vscode.Uri.joinPath(this.extensionUri, 'media');
         const styleUri = webview.asWebviewUri(vscode.Uri.joinPath(webviewDir, 'style.css'));
         const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(webviewDir, 'main.js'));
         const nonce = crypto.randomBytes(16).toString('hex');
 
         let html = fs.readFileSync(
-            path.join(this.extensionUri.fsPath, 'src', 'webview', 'index.html'),
+            path.join(this.extensionUri.fsPath, 'media', 'index.html'),
             'utf8'
         );
         html = html
