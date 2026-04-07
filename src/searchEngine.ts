@@ -1,4 +1,7 @@
 import * as vscode from 'vscode';
+import * as cp from 'child_process';
+import * as os from 'os';
+import * as nodePath from 'path';
 import { SearchRow, SearchResult, MatchItem } from './types';
 
 /** 将 SearchRow 配置转换为 RegExp */
@@ -137,4 +140,102 @@ export function mergeResults(a: SearchResult[], b: SearchResult[]): SearchResult
         out.push({ filePath, matches });
     }
     return out;
+}
+
+/** 获取 VSCode 内置 rg 二进制路径 */
+function getRgPath(): string {
+    const ext = os.platform() === 'win32' ? '.exe' : '';
+    return nodePath.join(
+        vscode.env.appRoot,
+        'node_modules',
+        '@vscode',
+        'ripgrep',
+        'bin',
+        `rg${ext}`
+    );
+}
+
+/**
+ * 用 VSCode 内置 ripgrep 执行第一层搜索。
+ * 仅当 direction === 'include' 时调用（exclude 第一层走 searchFiles fallback）。
+ */
+export async function searchWithRipgrep(
+    row: SearchRow,
+    scope: 'workspace' | 'file'
+): Promise<SearchResult[]> {
+    // 确定搜索根目录或文件
+    let searchPath: string;
+    if (scope === 'file') {
+        const editor = vscode.window.activeTextEditor;
+        if (!editor) { return []; }
+        searchPath = editor.document.uri.fsPath;
+    } else {
+        const folders = vscode.workspace.workspaceFolders;
+        if (!folders || folders.length === 0) { return []; }
+        searchPath = folders[0].uri.fsPath;
+    }
+
+    const rgPath = getRgPath();
+    const args: string[] = [
+        '--json',
+        '--glob', '!node_modules/',
+        '--glob', '!.git/',
+    ];
+    if (!row.useRegex) { args.push('-F'); }
+    if (!row.caseSensitive) { args.push('-i'); }
+    if (row.wholeWord) { args.push('-w'); }
+    args.push('--', row.query, searchPath);
+
+    return new Promise<SearchResult[]>((resolve) => {
+        let buffer = '';
+        const fileMap = new Map<string, MatchItem[]>();
+
+        const proc = cp.spawn(rgPath, args, { stdio: ['ignore', 'pipe', 'ignore'] });
+
+        proc.stdout.on('data', (chunk: Buffer) => {
+            buffer += chunk.toString('utf8');
+            const lines = buffer.split('\n');
+            buffer = lines.pop()!;
+            for (const line of lines) {
+                if (!line) { continue; }
+                let obj: any;
+                try { obj = JSON.parse(line); } catch { continue; }
+                if (obj.type !== 'match') { continue; }
+                const data = obj.data;
+                const filePath: string = data.path.text;
+                const lineNum: number = data.line_number;
+                const content: string = (data.lines.text as string).replace(/\r?\n$/, '');
+                const ranges: [number, number][] = (data.submatches as any[]).map(
+                    (sm: any) => [sm.start as number, sm.end as number]
+                );
+                if (!fileMap.has(filePath)) { fileMap.set(filePath, []); }
+                fileMap.get(filePath)!.push({ line: lineNum, content, ranges });
+            }
+        });
+
+        proc.on('close', () => {
+            if (buffer.trim()) {
+                let obj: any;
+                try { obj = JSON.parse(buffer); } catch { obj = null; }
+                if (obj && obj.type === 'match') {
+                    const data = obj.data;
+                    const filePath: string = data.path.text;
+                    const lineNum: number = data.line_number;
+                    const content: string = (data.lines.text as string).replace(/\r?\n$/, '');
+                    const ranges: [number, number][] = (data.submatches as any[]).map(
+                        (sm: any) => [sm.start as number, sm.end as number]
+                    );
+                    if (!fileMap.has(filePath)) { fileMap.set(filePath, []); }
+                    fileMap.get(filePath)!.push({ line: lineNum, content, ranges });
+                }
+            }
+            const results: SearchResult[] = [];
+            for (const [filePath, matches] of fileMap) {
+                results.push({ filePath, matches });
+            }
+            resolve(results);
+        });
+
+        proc.on('error', () => resolve([]));
+    });
 }
