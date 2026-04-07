@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as crypto from 'crypto';
-import { searchFiles, filterResults, mergeResults } from './searchEngine';
+import { searchFiles, filterResults, mergeResults, searchWithRipgrep } from './searchEngine';
 import { ResultProvider } from './resultProvider';
 import { WebviewMessage, SearchRow, SearchResult } from './types';
 
@@ -42,9 +42,8 @@ export class InputViewProvider implements vscode.WebviewViewProvider {
             const maxResults: number = config.get('maxResults', 1000);
 
             try {
-                const results = await this._computeLayers(validRows, msg.scope, maxResults);
-                const total = results.reduce((s, r) => s + r.matches.length, 0);
-                this.resultProvider.setResults(results, total >= maxResults, maxResults);
+                const { results, truncated } = await this._computeLayers(validRows, msg.scope, maxResults);
+                this.resultProvider.setResults(results, truncated, maxResults);
             } catch (e) {
                 this.resultProvider.setResults([], false, maxResults);
             }
@@ -60,7 +59,7 @@ export class InputViewProvider implements vscode.WebviewViewProvider {
         rows: SearchRow[],
         scope: 'workspace' | 'file',
         maxResults: number
-    ): Promise<SearchResult[]> {
+    ): Promise<{ results: SearchResult[]; truncated: boolean }> {
         // scope 变化时清空所有缓存
         if (scope !== this.cachedScope) {
             this.layerCache = [];
@@ -68,7 +67,7 @@ export class InputViewProvider implements vscode.WebviewViewProvider {
         }
 
         // 找到第一个缓存失效的层
-        let invalidFrom = rows.length; // 默认全部有效
+        let invalidFrom = rows.length;
         for (let i = 0; i < rows.length; i++) {
             const key = JSON.stringify(rows[i]);
             if (!this.layerCache[i] || this.layerCache[i]!.key !== key) {
@@ -87,11 +86,20 @@ export class InputViewProvider implements vscode.WebviewViewProvider {
             let results: SearchResult[];
 
             if (i === 0) {
-                // 第一层：并发读取所有文件
-                results = await searchFiles(row, scope, maxResults);
+                // 第一层：优先用 ripgrep（仅 include 方向），否则 fallback
+                if (row.direction === 'include') {
+                    results = await searchWithRipgrep(row, scope);
+                } else {
+                    results = await searchFiles(row, scope, Number.MAX_SAFE_INTEGER);
+                }
             } else if (row.combinator === 'OR') {
                 // OR 层：独立搜索后与上一层合并
-                const orResults = await searchFiles({ ...row, combinator: 'AND' }, scope, maxResults);
+                let orResults: SearchResult[];
+                if (row.direction === 'include') {
+                    orResults = await searchWithRipgrep({ ...row, combinator: 'AND' }, scope);
+                } else {
+                    orResults = await searchFiles({ ...row, combinator: 'AND' }, scope, Number.MAX_SAFE_INTEGER);
+                }
                 const prev = this.layerCache[i - 1]!.results;
                 results = mergeResults(prev, orResults);
             } else {
@@ -103,7 +111,25 @@ export class InputViewProvider implements vscode.WebviewViewProvider {
             this.layerCache[i] = { key, results };
         }
 
-        return this.layerCache[rows.length - 1]?.results ?? [];
+        // 在最终结果上统一截断
+        const allResults = this.layerCache[rows.length - 1]?.results ?? [];
+        let total = 0;
+        let truncated = false;
+        const limited: SearchResult[] = [];
+        for (const file of allResults) {
+            const remaining = maxResults - total;
+            if (remaining <= 0) { truncated = true; break; }
+            if (file.matches.length <= remaining) {
+                limited.push(file);
+                total += file.matches.length;
+            } else {
+                limited.push({ filePath: file.filePath, matches: file.matches.slice(0, remaining) });
+                total += remaining;
+                truncated = true;
+                break;
+            }
+        }
+        return { results: limited, truncated };
     }
 
     private _getHtml(webview: vscode.Webview): string {
