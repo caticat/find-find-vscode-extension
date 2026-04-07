@@ -85,3 +85,98 @@ input[type="text"]:focus {
     color: var(--vscode-foreground);
     border-radius: 2px;
 }
+
+/* ── 结果区 ── */
+.results-area {
+    margin-top: 8px;
+    overflow-y: auto;
+    font-size: var(--vscode-font-size);
+}
+
+.status-msg {
+    color: var(--vscode-descriptionForeground);
+    padding: 4px 0;
+    font-size: 11px;
+}
+
+.file-group {
+    margin-bottom: 2px;
+}
+
+.file-header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 4px;
+    cursor: pointer;
+    user-select: none;
+    border-radius: 2px;
+}
+
+.file-header:hover {
+    background: var(--vscode-list-hoverBackground);
+}
+
+.file-name {
+    font-weight: 600;
+    color: var(--vscode-foreground);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.file-dir {
+    color: var(--vscode-descriptionForeground);
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+}
+
+.file-count {
+    color: var(--vscode-badge-foreground);
+    background: var(--vscode-badge-background);
+    border-radius: 8px;
+    padding: 0 5px;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.file-lines {
+    padding-left: 8px;
+}
+
+.match-line {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 1px 4px;
+    cursor: pointer;
+    border-radius: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.match-line:hover {
+    background: var(--vscode-list-hoverBackground);
+}
+
+.line-num {
+    color: var(--vscode-editorLineNumber-foreground);
+    font-size: 11px;
+    min-width: 32px;
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.line-sep {
+    color: var(--vscode-editorLineNumber-foreground);
+    flex-shrink: 0;
+}
+
+.line-content {
+    color: var(--vscode-foreground);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
