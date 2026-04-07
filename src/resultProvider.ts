@@ -8,7 +8,7 @@ export class FileNode extends vscode.TreeItem {
     constructor(public readonly result: SearchResult) {
         super(
             path.basename(result.filePath),
-            vscode.TreeItemCollapsibleState.Expanded
+            vscode.TreeItemCollapsibleState.Collapsed
         );
         this.description = path.dirname(result.filePath);
         this.tooltip = result.filePath;
