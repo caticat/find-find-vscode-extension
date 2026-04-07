@@ -44,12 +44,20 @@
 
         const parts = [];
 
-        // 状态行
+        // 状态行 + 展开/折叠全部按钮
         let statusText = `找到 ${total} 处匹配，共 ${results.length} 个文件`;
         if (truncated) {
             statusText += `（已截断，仅显示前 ${maxResults} 条）`;
         }
-        parts.push(`<div class="status-msg">${escapeHtml(statusText)}</div>`);
+        parts.push(
+            `<div class="status-bar">` +
+            `<span class="status-msg">${escapeHtml(statusText)}</span>` +
+            `<span class="collapse-btns">` +
+            `<button class="btn-text btn-expand-all" title="展开全部">展开</button>` +
+            `<button class="btn-text btn-collapse-all" title="折叠全部">折叠</button>` +
+            `</span>` +
+            `</div>`
+        );
 
         // 每个文件组
         for (const file of results) {
@@ -68,6 +76,7 @@
             parts.push(
                 `<div class="file-group">` +
                 `<div class="file-header">` +
+                `<span class="file-arrow">▾</span>` +
                 `<span class="file-name">${escapeHtml(fileName)}</span>` +
                 `<span class="file-dir">${escapeHtml(fileDir)}</span>` +
                 `<span class="file-count">${file.matches.length}</span>` +
@@ -80,8 +89,35 @@
         container.innerHTML = parts.join('');
     }
 
-    // 事件委托：点击行跳转
+    // 事件委托：点击行跳转 / 点击文件头折叠 / 展开折叠全部
     document.getElementById('results').addEventListener('click', (e) => {
+        // 展开全部
+        if (e.target.closest('.btn-expand-all')) {
+            document.querySelectorAll('#results .file-group').forEach(g => {
+                g.querySelector('.file-lines').style.display = '';
+                g.querySelector('.file-arrow').textContent = '▾';
+            });
+            return;
+        }
+        // 折叠全部
+        if (e.target.closest('.btn-collapse-all')) {
+            document.querySelectorAll('#results .file-group').forEach(g => {
+                g.querySelector('.file-lines').style.display = 'none';
+                g.querySelector('.file-arrow').textContent = '▸';
+            });
+            return;
+        }
+        // 点击文件头折叠/展开
+        const header = e.target.closest('.file-header');
+        if (header) {
+            const lines = header.nextElementSibling;
+            const arrow = header.querySelector('.file-arrow');
+            const collapsed = lines.style.display === 'none';
+            lines.style.display = collapsed ? '' : 'none';
+            arrow.textContent = collapsed ? '▾' : '▸';
+            return;
+        }
+        // 点击行跳转
         const line = e.target.closest('.match-line');
         if (!line) { return; }
         vscode.postMessage({

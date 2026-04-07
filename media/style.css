@@ -93,9 +93,21 @@ input[type="text"]:focus {
     font-size: var(--vscode-font-size);
 }
 
+.status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 0 4px;
+}
+
+.collapse-btns {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
 .status-msg {
     color: var(--vscode-descriptionForeground);
-    padding: 4px 0;
     font-size: 11px;
 }
 
@@ -111,6 +123,12 @@ input[type="text"]:focus {
     cursor: pointer;
     user-select: none;
     border-radius: 2px;
+}
+
+.file-arrow {
+    font-size: 10px;
+    flex-shrink: 0;
+    color: var(--vscode-descriptionForeground);
 }
 
 .file-header:hover {
