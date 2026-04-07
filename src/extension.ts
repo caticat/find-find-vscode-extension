@@ -20,8 +20,10 @@ export function activate(context: vscode.ExtensionContext) {
     // 注册点击匹配行跳转命令
     context.subscriptions.push(
         vscode.commands.registerCommand('findFind.openMatch', async (filePath: string, lineIndex: number) => {
-            const doc = await vscode.workspace.openTextDocument(filePath);
-            const editor = await vscode.window.showTextDocument(doc);
+            // 优先复用已加载的文档，避免重新触发语言服务器
+            const existing = vscode.workspace.textDocuments.find(d => d.uri.fsPath === filePath);
+            const doc = existing ?? await vscode.workspace.openTextDocument(filePath);
+            const editor = await vscode.window.showTextDocument(doc, { preview: false });
             const pos = new vscode.Position(lineIndex, 0);
             editor.selection = new vscode.Selection(pos, pos);
             editor.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.InCenter);
