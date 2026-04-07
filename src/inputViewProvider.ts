@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as crypto from 'crypto';
-import { searchFiles, filterResults, mergeResults, searchWithRipgrep } from './searchEngine';
+import { filterResults, mergeResults, searchWithRipgrep } from './searchEngine';
 import { WebviewMessage, SearchRow, SearchResult } from './types';
 
 interface LayerCache {
@@ -88,18 +88,9 @@ export class InputViewProvider implements vscode.WebviewViewProvider {
             let results: SearchResult[];
 
             if (i === 0) {
-                if (row.direction === 'include') {
-                    results = await searchWithRipgrep(row, scope);
-                } else {
-                    results = await searchFiles(row, scope, Number.MAX_SAFE_INTEGER);
-                }
+                results = await searchWithRipgrep(row, scope);
             } else if (row.combinator === 'OR') {
-                let orResults: SearchResult[];
-                if (row.direction === 'include') {
-                    orResults = await searchWithRipgrep({ ...row, combinator: 'AND' }, scope);
-                } else {
-                    orResults = await searchFiles({ ...row, combinator: 'AND' }, scope, Number.MAX_SAFE_INTEGER);
-                }
+                const orResults = await searchWithRipgrep({ ...row, combinator: 'AND' }, scope);
                 const prev = this.layerCache[i - 1]!.results;
                 results = mergeResults(prev, orResults);
             } else {

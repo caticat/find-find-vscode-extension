@@ -156,8 +156,8 @@ function getRgPath(): string {
 }
 
 /**
- * 用 VSCode 内置 ripgrep 执行第一层搜索。
- * 仅当 direction === 'include' 时调用（exclude 第一层走 searchFiles fallback）。
+ * 用 VSCode 内置 ripgrep 执行第一层搜索，支持 include 和 exclude 方向。
+ * exclude 时加 --invert-match（-v），rg 直接输出不含该词的行。
  */
 export async function searchWithRipgrep(
     row: SearchRow,
@@ -184,6 +184,7 @@ export async function searchWithRipgrep(
     if (!row.useRegex) { args.push('-F'); }
     if (!row.caseSensitive) { args.push('-i'); }
     if (row.wholeWord) { args.push('-w'); }
+    if (row.direction === 'exclude') { args.push('-v'); }
     args.push('--', row.query, searchPath);
 
     return new Promise<SearchResult[]>((resolve) => {

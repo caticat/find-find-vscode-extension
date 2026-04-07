@@ -132,6 +132,8 @@
         input.type = 'text';
         input.className = 'query';
         input.addEventListener('input', triggerSearch);
+        // 阻止复制/粘贴/剪切快捷键被 VSCode 捕获
+        input.addEventListener('keydown', (e) => { e.stopPropagation(); });
 
         const cas = document.createElement('button');
         cas.className = 'toggle toggle-case';
@@ -198,7 +200,9 @@
 
         document.getElementById('btn-clear').addEventListener('click', () => {
             document.querySelectorAll('.query').forEach(i => { i.value = ''; });
-            triggerSearch();
+            clearTimeout(debounceTimer);
+            document.getElementById('results').innerHTML = '';
+            vscode.postMessage({ type: 'search', rows: getRows(), scope: getScope() });
         });
 
         document.getElementById('toggle-scope').addEventListener('click', () => {
