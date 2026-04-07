@@ -31,8 +31,6 @@ export interface SearchResult {
 }
 
 /** Webview → Extension 消息 */
-export interface WebviewMessage {
-    type: 'search';
-    rows: SearchRow[];
-    scope: 'workspace' | 'file';
-}
+export type WebviewMessage =
+    | { type: 'search'; rows: SearchRow[]; scope: 'workspace' | 'file' }
+    | { type: 'openFile'; filePath: string; line: number };
