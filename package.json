@@ -28,10 +28,6 @@
           "id": "findFind.inputView",
           "name": "",
           "type": "webview"
-        },
-        {
-          "id": "findFind.resultsView",
-          "name": "Results"
         }
       ]
     },
