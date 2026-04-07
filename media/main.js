@@ -26,11 +26,87 @@
         }, 300);
     }
 
+    // ── 结果渲染 ──
+
+    function escapeHtml(str) {
+        return str
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
+    function renderResults(results, truncated, total, maxResults) {
+        const container = document.getElementById('results');
+        if (results.length === 0) {
+            container.innerHTML = '<div class="status-msg">无匹配结果</div>';
+            return;
+        }
+
+        const parts = [];
+
+        // 状态行
+        let statusText = `找到 ${total} 处匹配，共 ${results.length} 个文件`;
+        if (truncated) {
+            statusText += `（已截断，仅显示前 ${maxResults} 条）`;
+        }
+        parts.push(`<div class="status-msg">${escapeHtml(statusText)}</div>`);
+
+        // 每个文件组
+        for (const file of results) {
+            const fileName = file.filePath.replace(/\\/g, '/').split('/').pop();
+            const fileDir = file.filePath.replace(/\\/g, '/').split('/').slice(0, -1).join('/');
+
+            const lineItems = file.matches.map(m => {
+                const safeContent = escapeHtml(m.content.trim());
+                return `<div class="match-line" data-path="${escapeHtml(file.filePath)}" data-line="${m.line - 1}">` +
+                    `<span class="line-num">${m.line}</span>` +
+                    `<span class="line-sep">│</span>` +
+                    `<span class="line-content">${safeContent}</span>` +
+                    `</div>`;
+            }).join('');
+
+            parts.push(
+                `<div class="file-group">` +
+                `<div class="file-header">` +
+                `<span class="file-name">${escapeHtml(fileName)}</span>` +
+                `<span class="file-dir">${escapeHtml(fileDir)}</span>` +
+                `<span class="file-count">${file.matches.length}</span>` +
+                `</div>` +
+                `<div class="file-lines">${lineItems}</div>` +
+                `</div>`
+            );
+        }
+
+        container.innerHTML = parts.join('');
+    }
+
+    // 事件委托：点击行跳转
+    document.getElementById('results').addEventListener('click', (e) => {
+        const line = e.target.closest('.match-line');
+        if (!line) { return; }
+        vscode.postMessage({
+            type: 'openFile',
+            filePath: line.dataset.path,
+            line: parseInt(line.dataset.line, 10),
+        });
+    });
+
+    // 接收来自 extension 的消息
+    window.addEventListener('message', (event) => {
+        const msg = event.data;
+        if (msg.type === 'loading') {
+            document.getElementById('results').innerHTML = '<div class="status-msg">搜索中...</div>';
+        } else if (msg.type === 'results') {
+            renderResults(msg.results, msg.truncated, msg.total, msg.maxResults);
+        }
+    });
+
+    // ── 输入区 ──
+
     function createRow(isFirst) {
         const row = document.createElement('div');
         row.className = 'row';
 
-        // direction toggle
         const dir = document.createElement('button');
         dir.className = 'toggle toggle-direction';
         dir.textContent = '正向';
@@ -40,7 +116,6 @@
             triggerSearch();
         });
 
-        // combinator toggle (only for non-first rows)
         const comb = document.createElement('button');
         comb.className = 'toggle toggle-combinator';
         comb.textContent = 'AND';
@@ -53,34 +128,29 @@
             triggerSearch();
         });
 
-        // input
         const input = document.createElement('input');
         input.type = 'text';
         input.className = 'query';
         input.addEventListener('input', triggerSearch);
 
-        // case toggle
         const cas = document.createElement('button');
         cas.className = 'toggle toggle-case';
         cas.textContent = 'Aa';
         cas.title = '大小写敏感';
         cas.addEventListener('click', () => { cas.classList.toggle('active'); triggerSearch(); });
 
-        // word toggle
         const word = document.createElement('button');
         word.className = 'toggle toggle-word';
         word.textContent = 'ab';
         word.title = '全词匹配';
         word.addEventListener('click', () => { word.classList.toggle('active'); triggerSearch(); });
 
-        // regex toggle
         const regex = document.createElement('button');
         regex.className = 'toggle toggle-regex';
         regex.textContent = '.*';
         regex.title = '正则表达式';
         regex.addEventListener('click', () => { regex.classList.toggle('active'); triggerSearch(); });
 
-        // add button
         const addBtn = document.createElement('button');
         addBtn.className = 'btn-icon';
         addBtn.textContent = '+';
@@ -92,7 +162,6 @@
             newRow.querySelector('.query').focus();
         });
 
-        // remove button
         const removeBtn = document.createElement('button');
         removeBtn.className = 'btn-icon';
         removeBtn.textContent = '−';
