@@ -22,8 +22,8 @@
     function triggerSearch() {
         clearTimeout(debounceTimer);
         debounceTimer = setTimeout(() => {
-            vscode.postMessage({ type: 'search', rows: getRows(), scope: getScope() });
-        }, 300);
+            vscode.postMessage({ type: 'search', rows: getRows(), scope: getScope(), fileFilter: getFileFilter() });
+        }, 600);
     }
 
     // ── 结果渲染 ──
