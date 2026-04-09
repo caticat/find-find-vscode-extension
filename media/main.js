@@ -42,23 +42,23 @@
     function renderResults(results, truncated, total, maxResults) {
         const container = document.getElementById('results');
         if (results.length === 0) {
-            container.innerHTML = '<div class="status-msg">无匹配结果</div>';
+            container.innerHTML = '<div class="status-msg">No results</div>';
             return;
         }
 
         const parts = [];
 
-        // 状态行 + 展开/折叠全部按钮
-        let statusText = `找到 ${total} 处匹配，共 ${results.length} 个文件`;
+        // Status line + expand/collapse buttons
+        let statusText = `${total} matches in ${results.length} files`;
         if (truncated) {
-            statusText += `（已截断，仅显示前 ${maxResults} 条）`;
+            statusText += ` (truncated, showing first ${maxResults})`;
         }
         parts.push(
             `<div class="status-bar">` +
             `<span class="status-msg">${escapeHtml(statusText)}</span>` +
             `<span class="collapse-btns">` +
-            `<button class="btn-text btn-expand-all" title="展开全部">展开</button>` +
-            `<button class="btn-text btn-collapse-all" title="折叠全部">折叠</button>` +
+            `<button class="btn-text btn-expand-all" title="Expand all">Expand All</button>` +
+            `<button class="btn-text btn-collapse-all" title="Collapse all">Collapse All</button>` +
             `</span>` +
             `</div>`
         );
@@ -135,7 +135,7 @@
     window.addEventListener('message', (event) => {
         const msg = event.data;
         if (msg.type === 'loading') {
-            document.getElementById('results').innerHTML = '<div class="status-msg">搜索中...</div>';
+            document.getElementById('results').innerHTML = '<div class="status-msg">Searching...</div>';
         } else if (msg.type === 'results') {
             renderResults(msg.results, msg.truncated, msg.total, msg.maxResults);
         }
@@ -249,8 +249,14 @@
         updateRemoveButtons();
 
         document.getElementById('btn-clear').addEventListener('click', () => {
-            document.querySelectorAll('.query').forEach(i => { i.value = ''; });
+            // Remove all rows except the first
+            const allRows = document.querySelectorAll('#rows .row');
+            allRows.forEach((r, i) => { if (i > 0) { r.remove(); } });
+            // Clear first row query
+            document.querySelector('#rows .row .query').value = '';
             document.getElementById('file-filter').value = '';
+            updateRemoveButtons();
+            updateFirstRowCombinator();
             clearTimeout(debounceTimer);
             document.getElementById('results').innerHTML = '';
             vscode.postMessage({ type: 'search', rows: getRows(), scope: getScope(), fileFilter: '' });
@@ -259,7 +265,7 @@
         document.getElementById('toggle-scope').addEventListener('click', () => {
             const el = document.getElementById('toggle-scope');
             const isFile = el.classList.toggle('active');
-            el.textContent = isFile ? '当前文件' : '工作区';
+            el.textContent = isFile ? 'Current File' : 'Workspace';
             triggerSearch();
         });
 
