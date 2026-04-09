@@ -149,10 +149,10 @@
 
         const dir = document.createElement('button');
         dir.className = 'toggle toggle-direction';
-        dir.textContent = '正向';
+        dir.textContent = 'Include';
         dir.addEventListener('click', () => {
             const isExclude = dir.classList.toggle('active');
-            dir.textContent = isExclude ? '反向' : '正向';
+            dir.textContent = isExclude ? 'Exclude' : 'Include';
             triggerSearch();
         });
 
@@ -168,35 +168,45 @@
             triggerSearch();
         });
 
+        // Input wrapper
+        const wrap = document.createElement('div');
+        wrap.className = 'input-wrap';
+
         const input = document.createElement('input');
         input.type = 'text';
         input.className = 'query';
         input.addEventListener('input', triggerSearch);
-        // 阻止复制/粘贴/剪切快捷键被 VSCode 捕获
         input.addEventListener('keydown', (e) => { e.stopPropagation(); });
 
+        // Inner toggle buttons
+        const innerToggles = document.createElement('span');
+        innerToggles.className = 'inner-toggles';
+
         const cas = document.createElement('button');
-        cas.className = 'toggle toggle-case';
+        cas.className = 'inner-toggle toggle-case';
         cas.textContent = 'Aa';
-        cas.title = '大小写敏感';
+        cas.title = 'Case sensitive';
         cas.addEventListener('click', () => { cas.classList.toggle('active'); triggerSearch(); });
 
         const word = document.createElement('button');
-        word.className = 'toggle toggle-word';
+        word.className = 'inner-toggle toggle-word';
         word.textContent = 'ab';
-        word.title = '全词匹配';
+        word.title = 'Whole word';
         word.addEventListener('click', () => { word.classList.toggle('active'); triggerSearch(); });
 
         const regex = document.createElement('button');
-        regex.className = 'toggle toggle-regex';
+        regex.className = 'inner-toggle toggle-regex';
         regex.textContent = '.*';
-        regex.title = '正则表达式';
+        regex.title = 'Use regex';
         regex.addEventListener('click', () => { regex.classList.toggle('active'); triggerSearch(); });
+
+        innerToggles.append(cas, word, regex);
+        wrap.append(input, innerToggles);
 
         const addBtn = document.createElement('button');
         addBtn.className = 'btn-icon';
         addBtn.textContent = '+';
-        addBtn.title = '在下方添加一行';
+        addBtn.title = 'Add row below';
         addBtn.addEventListener('click', () => {
             const newRow = createRow(false);
             row.after(newRow);
@@ -207,7 +217,7 @@
         const removeBtn = document.createElement('button');
         removeBtn.className = 'btn-icon';
         removeBtn.textContent = '−';
-        removeBtn.title = '删除此行';
+        removeBtn.title = 'Remove row';
         removeBtn.addEventListener('click', () => {
             row.remove();
             updateRemoveButtons();
@@ -215,7 +225,7 @@
             triggerSearch();
         });
 
-        row.append(dir, comb, input, cas, word, regex, addBtn, removeBtn);
+        row.append(dir, comb, wrap, addBtn, removeBtn);
         return row;
     }
 

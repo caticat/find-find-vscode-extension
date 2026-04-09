@@ -214,3 +214,45 @@ input[type="text"]:focus {
 .file-filter:focus {
     border-color: var(--vscode-focusBorder);
 }
+
+/* Input wrapper with embedded toggle buttons */
+.input-wrap {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+}
+
+.input-wrap input[type="text"] {
+    width: 100%;
+    padding-right: 66px; /* 3 buttons × 20px + gaps */
+}
+
+.inner-toggles {
+    position: absolute;
+    right: 2px;
+    display: flex;
+    gap: 1px;
+}
+
+.inner-toggle {
+    height: 18px;
+    padding: 0 4px;
+    font-size: 10px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--vscode-descriptionForeground);
+    border-radius: 2px;
+    white-space: nowrap;
+}
+
+.inner-toggle:hover {
+    background: var(--vscode-toolbar-hoverBackground);
+    color: var(--vscode-foreground);
+}
+
+.inner-toggle.active {
+    background: var(--vscode-button-background);
+    color: var(--vscode-button-foreground);
+}
