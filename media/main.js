@@ -19,6 +19,10 @@
         return document.getElementById('toggle-scope').classList.contains('active') ? 'file' : 'workspace';
     }
 
+    function getFileFilter() {
+        return document.getElementById('file-filter').value.trim();
+    }
+
     function triggerSearch() {
         clearTimeout(debounceTimer);
         debounceTimer = setTimeout(() => {
@@ -236,9 +240,10 @@
 
         document.getElementById('btn-clear').addEventListener('click', () => {
             document.querySelectorAll('.query').forEach(i => { i.value = ''; });
+            document.getElementById('file-filter').value = '';
             clearTimeout(debounceTimer);
             document.getElementById('results').innerHTML = '';
-            vscode.postMessage({ type: 'search', rows: getRows(), scope: getScope() });
+            vscode.postMessage({ type: 'search', rows: getRows(), scope: getScope(), fileFilter: '' });
         });
 
         document.getElementById('toggle-scope').addEventListener('click', () => {
@@ -247,6 +252,9 @@
             el.textContent = isFile ? '当前文件' : '工作区';
             triggerSearch();
         });
+
+        document.getElementById('file-filter').addEventListener('input', triggerSearch);
+        document.getElementById('file-filter').addEventListener('keydown', (e) => { e.stopPropagation(); });
     }
 
     init();
