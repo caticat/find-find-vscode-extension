@@ -161,7 +161,8 @@ function getRgPath(): string {
  */
 export async function searchWithRipgrep(
     row: SearchRow,
-    scope: 'workspace' | 'file'
+    scope: 'workspace' | 'file',
+    fileFilter: string = ''
 ): Promise<SearchResult[]> {
     // 确定搜索根目录或文件
     let searchPath: string;
@@ -181,6 +182,7 @@ export async function searchWithRipgrep(
         '--glob', '!node_modules/',
         '--glob', '!.git/',
     ];
+    if (fileFilter) { args.push('--glob', fileFilter); }
     if (!row.useRegex) { args.push('-F'); }
     if (!row.caseSensitive) { args.push('-i'); }
     if (row.wholeWord) { args.push('-w'); }

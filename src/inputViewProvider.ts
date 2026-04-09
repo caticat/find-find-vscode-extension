@@ -52,7 +52,7 @@ export class InputViewProvider implements vscode.WebviewViewProvider {
             const maxResults: number = config.get('maxResults', 1000);
 
             try {
-                const { results, truncated } = await this._computeLayers(validRows, msg.scope, maxResults);
+                const { results, truncated } = await this._computeLayers(validRows, msg.scope, maxResults, msg.fileFilter ?? '');
                 const total = results.reduce((s, r) => s + r.matches.length, 0);
                 webviewView.webview.postMessage({ type: 'results', results, truncated, total, maxResults });
             } catch (e) {
@@ -64,7 +64,8 @@ export class InputViewProvider implements vscode.WebviewViewProvider {
     private async _computeLayers(
         rows: SearchRow[],
         scope: 'workspace' | 'file',
-        maxResults: number
+        maxResults: number,
+        fileFilter: string = ''
     ): Promise<{ results: SearchResult[]; truncated: boolean }> {
         if (scope !== this.cachedScope) {
             this.layerCache = [];
@@ -88,9 +89,9 @@ export class InputViewProvider implements vscode.WebviewViewProvider {
             let results: SearchResult[];
 
             if (i === 0) {
-                results = await searchWithRipgrep(row, scope);
+                results = await searchWithRipgrep(row, scope, fileFilter);
             } else if (row.combinator === 'OR') {
-                const orResults = await searchWithRipgrep({ ...row, combinator: 'AND' }, scope);
+                const orResults = await searchWithRipgrep({ ...row, combinator: 'AND' }, scope, fileFilter);
                 const prev = this.layerCache[i - 1]!.results;
                 results = mergeResults(prev, orResults);
             } else {
