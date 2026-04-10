@@ -11,7 +11,13 @@
   ],
   "activationEvents": [],
   "main": "./out/extension.js",
-  "publisher": "local-dev",
+  "publisher": "panjie039",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/caticat/find-find-vscode-extension"
+  },
+  "license": "MIT",
+  "icon": "assets/icon.png",
   "contributes": {
     "viewsContainers": {
       "activitybar": [
@@ -37,7 +43,7 @@
         "findFind.maxResults": {
           "type": "number",
           "default": 1000,
-          "description": "搜索结果最大显示条数，超出后截断"
+          "description": "Maximum number of search results displayed; truncated if exceeded."
         }
       }
     }
