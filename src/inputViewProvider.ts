@@ -126,6 +126,10 @@ export class InputViewProvider implements vscode.WebviewViewProvider {
         const webviewDir = vscode.Uri.joinPath(this.extensionUri, 'media');
         const styleUri = webview.asWebviewUri(vscode.Uri.joinPath(webviewDir, 'style.css'));
         const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(webviewDir, 'main.js'));
+        const codiconUri = webview.asWebviewUri(vscode.Uri.joinPath(
+            vscode.Uri.file(vscode.env.appRoot),
+            'node_modules', '@vscode', 'codicons', 'dist', 'codicon.css'
+        ));
         const nonce = crypto.randomBytes(16).toString('hex');
 
         let html = fs.readFileSync(
@@ -136,7 +140,8 @@ export class InputViewProvider implements vscode.WebviewViewProvider {
             .replace(/\{\{cspSource\}\}/g, webview.cspSource)
             .replace(/\{\{nonce\}\}/g, nonce)
             .replace(/\{\{styleUri\}\}/g, styleUri.toString())
-            .replace(/\{\{scriptUri\}\}/g, scriptUri.toString());
+            .replace(/\{\{scriptUri\}\}/g, scriptUri.toString())
+            .replace(/\{\{codiconUri\}\}/g, codiconUri.toString());
         return html;
     }
 }

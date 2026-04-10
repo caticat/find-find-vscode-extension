@@ -149,22 +149,26 @@
 
         const dir = document.createElement('button');
         dir.className = 'toggle toggle-direction';
-        dir.textContent = 'Include';
+        dir.innerHTML = '<span class="codicon codicon-pass"></span>';
+        dir.title = 'Include';
         dir.addEventListener('click', () => {
             const isExclude = dir.classList.toggle('active');
-            dir.textContent = isExclude ? 'Exclude' : 'Include';
+            dir.innerHTML = isExclude
+                ? '<span class="codicon codicon-circle-slash"></span>'
+                : '<span class="codicon codicon-pass"></span>';
+            dir.title = isExclude ? 'Exclude' : 'Include';
             triggerSearch();
         });
 
         const comb = document.createElement('button');
         comb.className = 'toggle toggle-combinator';
-        comb.textContent = 'AND';
+        comb.textContent = '&&';
         if (isFirst) {
             comb.style.visibility = 'hidden';
         }
         comb.addEventListener('click', () => {
             const isOr = comb.classList.toggle('active');
-            comb.textContent = isOr ? 'OR' : 'AND';
+            comb.textContent = isOr ? '||' : '&&';
             triggerSearch();
         });
 
