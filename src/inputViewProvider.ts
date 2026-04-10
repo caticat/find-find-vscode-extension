@@ -13,6 +13,7 @@ interface LayerCache {
 export class InputViewProvider implements vscode.WebviewViewProvider {
     private layerCache: (LayerCache | null)[] = [];
     private cachedScope: 'workspace' | 'file' = 'workspace';
+    private cachedFileFilter: string = '';
     private webviewView: vscode.WebviewView | undefined;
 
     constructor(private readonly extensionUri: vscode.Uri) {}
@@ -67,9 +68,10 @@ export class InputViewProvider implements vscode.WebviewViewProvider {
         maxResults: number,
         fileFilter: string = ''
     ): Promise<{ results: SearchResult[]; truncated: boolean }> {
-        if (scope !== this.cachedScope) {
+        if (scope !== this.cachedScope || fileFilter !== this.cachedFileFilter) {
             this.layerCache = [];
             this.cachedScope = scope;
+            this.cachedFileFilter = fileFilter;
         }
 
         let invalidFrom = rows.length;
@@ -126,10 +128,8 @@ export class InputViewProvider implements vscode.WebviewViewProvider {
         const webviewDir = vscode.Uri.joinPath(this.extensionUri, 'media');
         const styleUri = webview.asWebviewUri(vscode.Uri.joinPath(webviewDir, 'style.css'));
         const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(webviewDir, 'main.js'));
-        const codiconUri = webview.asWebviewUri(vscode.Uri.joinPath(
-            vscode.Uri.file(vscode.env.appRoot),
-            'node_modules', '@vscode', 'codicons', 'dist', 'codicon.css'
-        ));
+        const codiconUri = webview.asWebviewUri(vscode.Uri.joinPath(webviewDir, 'codicon.css'));
+        const codiconTtfUri = webview.asWebviewUri(vscode.Uri.joinPath(webviewDir, 'codicon.ttf'));
         const nonce = crypto.randomBytes(16).toString('hex');
 
         let html = fs.readFileSync(
@@ -141,7 +141,8 @@ export class InputViewProvider implements vscode.WebviewViewProvider {
             .replace(/\{\{nonce\}\}/g, nonce)
             .replace(/\{\{styleUri\}\}/g, styleUri.toString())
             .replace(/\{\{scriptUri\}\}/g, scriptUri.toString())
-            .replace(/\{\{codiconUri\}\}/g, codiconUri.toString());
+            .replace(/\{\{codiconUri\}\}/g, codiconUri.toString())
+            .replace(/\{\{codiconTtfUri\}\}/g, codiconTtfUri.toString());
         return html;
     }
 }
