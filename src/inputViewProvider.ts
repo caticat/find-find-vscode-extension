@@ -89,9 +89,9 @@ export class InputViewProvider implements vscode.WebviewViewProvider {
             let results: SearchResult[];
 
             if (i === 0) {
-                results = await searchWithRipgrep(row, scope, fileFilter);
+                results = await searchWithRipgrep(row, scope, fileFilter, maxResults);
             } else if (row.combinator === 'OR') {
-                const orResults = await searchWithRipgrep({ ...row, combinator: 'AND' }, scope, fileFilter);
+                const orResults = await searchWithRipgrep({ ...row, combinator: 'AND' }, scope, fileFilter, maxResults);
                 const prev = this.layerCache[i - 1]!.results;
                 results = mergeResults(prev, orResults);
             } else {

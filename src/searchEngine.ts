@@ -162,7 +162,8 @@ function getRgPath(): string {
 export async function searchWithRipgrep(
     row: SearchRow,
     scope: 'workspace' | 'file',
-    fileFilter: string = ''
+    fileFilter: string = '',
+    maxMatches: number = 0
 ): Promise<SearchResult[]> {
     // 确定搜索根目录或文件
     let searchPath: string;
@@ -192,6 +193,7 @@ export async function searchWithRipgrep(
     return new Promise<SearchResult[]>((resolve) => {
         let buffer = '';
         const fileMap = new Map<string, MatchItem[]>();
+        let totalMatches = 0;
 
         const proc = cp.spawn(rgPath, args, { stdio: ['ignore', 'pipe', 'ignore'] });
 
@@ -213,6 +215,11 @@ export async function searchWithRipgrep(
                 );
                 if (!fileMap.has(filePath)) { fileMap.set(filePath, []); }
                 fileMap.get(filePath)!.push({ line: lineNum, content, ranges });
+                totalMatches++;
+                if (maxMatches > 0 && totalMatches >= maxMatches) {
+                    proc.kill();
+                    break;
+                }
             }
         });
 
